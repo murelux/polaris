@@ -1,0 +1,33 @@
+name: Compile Sing-box Rule Set
+
+on:
+  push:
+    branches:
+      - av
+    paths:
+      - 'sing-box/mysites.json'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install Sing-box
+        run: |
+          curl -Lo sing-box.tar.gz https://github.com/SagerNet/sing-box/releases/download/v1.11.0-beta.10/sing-box-1.11.0-beta.10-linux-amd64.tar.gz
+          tar -xzf sing-box.tar.gz
+          mv sing-box-*/sing-box .
+
+      - name: Compile Rule Set
+        run: |
+          ./sing-box rule-set compile sing-box/mysites.json -o sing-box/mysites.srs
+
+      - name: Commit and Push
+        run: |
+          git config --global user.name "GitHub Action"
+          git config --global user.email "action@github.com"
+          git add sing-box/mysites.srs
+          git commit -m "Auto-compile rule-set: $(date)" || echo "No changes to commit"
+          git push
