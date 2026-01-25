@@ -1,0 +1,56 @@
+{
+  "version": 4,
+  "rules": [
+    {
+      "domain_suffix": [
+        "age.tv",
+        "agedm.io",
+        "baidu.com",
+        "curosr.com",
+        "douyin.com",
+        "exmail.qq.com",
+        "jable.tv",
+        "mxdm.xyz",
+        "mxdm.tv",
+        "tailwindcss.com",
+        "weixin.qq.com",
+        "weixin.com",
+        "wechat.com",
+        "work.weixin.qq.com",
+        "wxwork.qq.com",
+        "wework.ftn.qq.com",
+        "wxworklive.com"
+      ],
+      "domain_keyword": [
+        "age",
+        "agedm",
+        "baidu",
+        "bytedance",
+        "cursor",
+        "douyin",
+        "jable",
+        "mxdm",
+        "tailwindcss",
+        "qq",
+        "tencent",
+        "nuwa",
+        "nvwa",
+        "weixin",
+        "wechat",
+        "wxwork"
+      ],
+      "ip_cidr": [
+        "1.13.138.0/24",
+        "1.13.139.0/24",
+        "162.62.0.0/16",
+        "43.153.0.0/16",
+        "43.159.0.0/16",
+        "43.175.0.0/16",
+        "182.254.116.117/32",
+        "182.254.118.119/32",
+        "101.33.168.160/32",
+        "162.14.16.150/32"
+      ]
+    }
+  ]
+}
