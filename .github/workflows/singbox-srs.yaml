@@ -19,9 +19,23 @@ jobs:
 
       - name: Install Sing-box
         run: |
-          curl -Lo sing-box.tar.gz https://github.com/SagerNet/sing-box/releases/download/v1.11.0-beta.10/sing-box-1.11.0-beta.10-linux-amd64.tar.gz
+          set -eo pipefail
+          
+          LATEST_VERSION=$(curl -s https://api.github.com/repos/SagerNet/sing-box/releases/latest | jq -r .tag_name)
+          
+          if [ -z "$LATEST_VERSION" ] || [ "$LATEST_VERSION" = "null" ]; then
+            echo "Failed to get latest version"
+            exit 1
+          fi
+          
+          echo "Installing sing-box version: $LATEST_VERSION"
+          
+          curl -Lo sing-box.tar.gz "https://github.com/SagerNet/sing-box/releases/download/${LATEST_VERSION}/sing-box-${LATEST_VERSION#v}-linux-amd64.tar.gz"
+          
           tar -xzf sing-box.tar.gz
           mv sing-box-*/sing-box .
+          chmod +x sing-box
+          ./sing-box version
 
       - name: Compile Rule Set
         run: |
