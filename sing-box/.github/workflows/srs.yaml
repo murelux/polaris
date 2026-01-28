@@ -5,7 +5,10 @@ on:
     branches:
       - av
     paths:
-      - 'sing-box/mysites.json'
+      - 'sing-box/*.json'
+  schedule:
+      - cron: '0 0 1 * *'
+  workflow_dispatch:
 
 jobs:
   build:
@@ -22,12 +25,13 @@ jobs:
 
       - name: Compile Rule Set
         run: |
-          ./sing-box rule-set compile sing-box/mysites.json -o sing-box/mysites.srs
+          ./sing-box rule-set compile sing-box/rule-cn.json -o sing-box/rule-cn.srs
+          ./sing-box rule-set compile sing-box/rule-socks-ca.json -o sing-box/rule-socks-ca.srs
 
       - name: Commit and Push
         run: |
           git config --global user.name "GitHub Action"
           git config --global user.email "action@github.com"
-          git add sing-box/mysites.srs
+          git add sing-box/*.srs
           git commit -m "Auto-compile rule-set: $(date)" || echo "No changes to commit"
           git push

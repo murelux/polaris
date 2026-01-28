@@ -1,0 +1,25 @@
+{
+  "version": 3,
+  "rules": [
+    {
+      "domain_suffix": [
+        "bankofamerica.com",
+        "eastwestbank.com",
+        "paypal.com",
+        "usbank.com",
+        "cit.com",
+        "sofi.com",
+        "chase.com",
+        "jpmorgan.com",
+        "capitalone.com",
+        "irs.gov",
+        "visa.com",
+        "mastercard.com",
+        "discover.com",
+        "americanexpress.com",
+
+        "moomoo.com"
+      ]
+    }
+  ]
+}

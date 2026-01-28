@@ -3,16 +3,9 @@
   "rules": [
     {
       "domain_suffix": [
-        "age.tv",
-        "agedm.io",
         "baidu.com",
         "douyin.com",
         "exmail.qq.com",
-        "ipcheck.ing",
-        "jable.tv",
-        "mxdm.xyz",
-        "mxdm.tv",
-        "tailwindcss.com",
         "weixin.qq.com",
         "weixin.com",
         "wechat.com",
@@ -22,15 +15,9 @@
         "wxworklive.com"
       ],
       "domain_keyword": [
-        "age",
-        "agedm",
         "baidu",
         "bytedance",
         "douyin",
-        "jable",
-        "mxdm",
-        "ipcheck",
-        "tailwindcss",
         "qq",
         "tencent",
         "nuwa",
