@@ -33,14 +33,14 @@ jobs:
           curl -Lo sing-box.tar.gz "https://github.com/SagerNet/sing-box/releases/download/${LATEST_VERSION}/sing-box-${LATEST_VERSION#v}-linux-amd64.tar.gz"
           
           tar -xzf sing-box.tar.gz
-          mv sing-box-*/sing-box .
-          chmod +x sing-box
-          ./sing-box version
+          mv sing-box-*/sing-box ./sing-box-cli
+          chmod +x sing-box-cli
+          ./sing-box-cli version
 
       - name: Compile Rule Set
         run: |
-          ./sing-box rule-set compile sing-box/rule-cn.json -o sing-box/rule-cn.srs
-          ./sing-box rule-set compile sing-box/rule-socks-ca.json -o sing-box/rule-socks-ca.srs
+          ./sing-box-cli rule-set compile sing-box/rule-cn.json -o sing-box/rule-cn.srs
+          ./sing-box-cli rule-set compile sing-box/rule-socks-ca.json -o sing-box/rule-socks-ca.srs
 
       - name: Commit and Push
         run: |
