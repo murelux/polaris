@@ -3,6 +3,7 @@
   "rules": [
     {
       "domain_suffix": [
+        "gov.cn",
         "baidu.com",
         "douyin.com",
         "exmail.qq.com",
@@ -15,6 +16,7 @@
         "wxworklive.com"
       ],
       "domain_keyword": [
+        "cn",
         "baidu",
         "bytedance",
         "douyin",

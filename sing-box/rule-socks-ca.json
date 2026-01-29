@@ -3,6 +3,8 @@
   "rules": [
     {
       "domain_suffix": [
+        "ipcheck.ing",
+
         "bankofamerica.com",
         "eastwestbank.com",
         "paypal.com",
