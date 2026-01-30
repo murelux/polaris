@@ -4,6 +4,10 @@
     {
       "domain_suffix": [
         "gov.cn",
+        "zhihu.com",
+        "xiaohongshu.com",
+        "dcloud.net.cn",
+        "dcloud.io",
         "baidu.com",
         "douyin.com",
         "exmail.qq.com",
@@ -17,6 +21,7 @@
       ],
       "domain_keyword": [
         "cn",
+        "zhihu",
         "baidu",
         "bytedance",
         "douyin",

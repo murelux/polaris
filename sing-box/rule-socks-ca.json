@@ -20,7 +20,21 @@
         "discover.com",
         "americanexpress.com",
 
-        "moomoo.com"
+        "moomoo.com",
+
+        "x.com",
+        "google.com",
+        "googleapis.com",
+        "gstatic.com",
+        "googleusercontent.com",
+        "googlevideo.com",
+        "google-analytics.com",
+        "ggpht.com",
+        "gvt1.com",
+        "1e100.net"
+      ],
+      "domain_keyword": [
+        "google"
       ]
     }
   ]
