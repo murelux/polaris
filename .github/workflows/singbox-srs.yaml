@@ -39,10 +39,10 @@ jobs:
 
       - name: Compile Rule Set
         run: |
-          ./sing-box-cli rule-set compile sing-box/rule-cn.json -o sing-box/rule-cn.srs
-          ./sing-box-cli rule-set compile sing-box/rule-socks-ca.json -o sing-box/rule-socks-ca.srs
+          ./sing-box-cli rule-set compile sing-box/flow-cn.json -o sing-box/flow-cn.srs
+          ./sing-box-cli rule-set compile sing-box/flow-socks-ca.json -o sing-box/flow-socks-ca.srs
           
-          if [ ! -s sing-box/rule-cn.srs ] || [ ! -s sing-box/rule-socks-ca.srs ]; then
+          if [ ! -s sing-box/flow-cn.srs ] || [ ! -s sing-box/flow-socks-ca.srs ]; then
             echo "Error: One of the SRS files is empty or not created."
             exit 1
           fi

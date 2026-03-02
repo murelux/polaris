@@ -1,10 +1,10 @@
 {
-  "version": 3,
+  "version": 4,
   "rules": [
     {
       "domain_suffix": [
         "ipcheck.ing",
-
+        "ip2location.com",
         "bankofamerica.com",
         "eastwestbank.com",
         "paypal.com",
@@ -19,9 +19,7 @@
         "mastercard.com",
         "discover.com",
         "americanexpress.com",
-
         "moomoo.com",
-
         "x.com",
         "google.com",
         "googleapis.com",
@@ -32,7 +30,6 @@
         "ggpht.com",
         "gvt1.com",
         "1e100.net",
-
         "anthropic.com",
         "claude.com",
         "claude.ai"
