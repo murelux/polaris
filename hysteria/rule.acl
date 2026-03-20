@@ -1,0 +1,42 @@
+# 从上到下的顺序进行匹配。
+
+# --- 基础过滤 ---
+reject(geoip:private)
+
+# --- 金融出站 ---
+us(geosite:paypal)
+us(geosite:chase)
+us(suffix:paypal.com)
+us(suffix:capitalone.com)
+us(suffix:paddle.com)
+us(suffix:dodopayments.com)
+us(suffix:stripe.com)
+us(suffix:firstrade.com)
+us(suffix:link.com)
+
+# --- Google ---
+us(geosite:google)
+us(geosite:youtube)
+us(suffix:withgoogle.com)
+
+# --- AI ---
+us(geosite:openai)
+us(geosite:anthropic)
+us(suffix:grok.com)
+us(suffix:perplexity.ai)
+
+# --- 常用出站 ---
+us(geosite:microsoft)
+us(geosite:twitter)
+us(geosite:apple)
+us(geosite:netflix)
+us(geosite:disney)
+us(geosite:spotify)
+us(suffix:x.com)
+us(suffix:ipcheck.ing)
+us(suffix:ip2location.com)
+us(suffix:azure.com)
+
+
+# --- 未匹配上述规则走直连 ---
+direct(all)
