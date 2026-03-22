@@ -5,9 +5,10 @@ on:
     branches:
       - av
     paths:
-      - 'sing-box/*.json'
+      - "sing-box/**"
+      - ".github/workflows/singbox-srs.yaml"
   schedule:
-      - cron: '0 0 1 * *'
+    - cron: "0 22 * * *"
   workflow_dispatch:
 
 jobs:
@@ -16,6 +17,12 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+          check-latest: true
 
       - name: Install Sing-box
         run: |
@@ -37,20 +44,39 @@ jobs:
           chmod +x sing-box-cli
           ./sing-box-cli version
 
+      - name: Build aggregate JSON
+        run: python sing-box/aggregate/merge.py
+
+      - name: Build geoip-cn from v2fly/geoip
+        run: |
+          curl -Lo geoip.dat https://github.com/v2fly/geoip/raw/release/geoip.dat
+          ./sing-box-cli geoip export cn --file geoip.dat --output sing-box/aggregate/geoip-cn.json
+
       - name: Compile Rule Set
         run: |
           ./sing-box-cli rule-set compile sing-box/flow-cn.json -o sing-box/flow-cn.srs
           ./sing-box-cli rule-set compile sing-box/flow-socks-ca.json -o sing-box/flow-socks-ca.srs
+          ./sing-box-cli rule-set compile sing-box/aggregate/cn.json -o sing-box/cn.srs
+          ./sing-box-cli rule-set compile sing-box/aggregate/proxy.json -o sing-box/proxy.srs
+          ./sing-box-cli rule-set compile sing-box/aggregate/geoip-cn.json -o sing-box/geoip-cn.srs
           
-          if [ ! -s sing-box/flow-cn.srs ] || [ ! -s sing-box/flow-socks-ca.srs ]; then
-            echo "Error: One of the SRS files is empty or not created."
-            exit 1
-          fi
+          for file in \
+            sing-box/flow-cn.srs \
+            sing-box/flow-socks-ca.srs \
+            sing-box/cn.srs \
+            sing-box/proxy.srs \
+            sing-box/geoip-cn.srs; do
+            if [ ! -s "$file" ]; then
+              echo "Error: $file is empty or not created."
+              exit 1
+            fi
+          done
 
       - name: Commit and Push
         run: |
           git config --global user.name "GitHub Action"
           git config --global user.email "action@github.com"
+          git add sing-box/aggregate/*.json
           git add sing-box/*.srs
           git commit -m "Auto-compile rule-set: $(date)" || echo "No changes to commit"
           git push

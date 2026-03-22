@@ -1,21 +1,24 @@
 #!/bin/bash
 set -euo pipefail
 
-# ─── 配置区 ───────────────────────────────────────────────
 GITHUB_USER="murelux"
 GITHUB_REPO="polaris"
 GITHUB_BRANCH="av"
 GITHUB_FILE="hysteria/rule.acl"
-GITHUB_TOKEN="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"
+GITHUB_TOKEN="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"
 
 DEST_PATH="/etc/hysteria/hy2-acl.acl"
 TMP_PATH="/tmp/hysteria_acl.tmp"
 SERVICE_NAME="hysteria-server.service"
 LOG_PREFIX="[$(date '+%Y-%m-%d %H:%M:%S')] [hysteria-acl-update]"
-# ──────────────────────────────────────────────────────────
 
 if [[ $EUID -ne 0 ]]; then
     echo "$LOG_PREFIX ERROR: Must be run as root." >&2
+    exit 1
+fi
+
+if [[ -z "$GITHUB_TOKEN" || "$GITHUB_TOKEN" == "REPLACE_WITH_GITHUB_TOKEN" ]]; then
+    echo "$LOG_PREFIX ERROR: Set GITHUB_TOKEN in this script before running." >&2
     exit 1
 fi
 
@@ -42,7 +45,6 @@ mv "$TMP_PATH" "$DEST_PATH"
 chmod 644 "$DEST_PATH"
 echo "$LOG_PREFIX ACL file updated."
 
-# 仅当传入 --restart 参数时才重启服务
 if [[ "${1:-}" == "--restart" ]]; then
     echo "$LOG_PREFIX Restarting $SERVICE_NAME..."
     if ! systemctl restart "$SERVICE_NAME"; then
