@@ -47,10 +47,13 @@ jobs:
       - name: Build aggregate JSON
         run: python sing-box/aggregate/merge.py
 
-      - name: Build geoip-cn from v2fly/geoip
+      - name: Download prebuilt geoip-cn.srs
         run: |
-          curl -Lo geoip.dat https://github.com/v2fly/geoip/raw/release/geoip.dat
-          ./sing-box-cli geoip export cn --file geoip.dat --output sing-box/aggregate/geoip-cn.json
+          curl -Lo sing-box/geoip-cn.srs https://raw.githubusercontent.com/Loyalsoldier/geoip/release/srs/cn.srs
+          if [ ! -s sing-box/geoip-cn.srs ]; then
+            echo "Error: sing-box/geoip-cn.srs is empty or not created."
+            exit 1
+          fi
 
       - name: Compile Rule Set
         run: |
@@ -58,7 +61,6 @@ jobs:
           ./sing-box-cli rule-set compile sing-box/flow-socks-ca.json -o sing-box/flow-socks-ca.srs
           ./sing-box-cli rule-set compile sing-box/aggregate/cn.json -o sing-box/cn.srs
           ./sing-box-cli rule-set compile sing-box/aggregate/proxy.json -o sing-box/proxy.srs
-          ./sing-box-cli rule-set compile sing-box/aggregate/geoip-cn.json -o sing-box/geoip-cn.srs
           
           for file in \
             sing-box/flow-cn.srs \
