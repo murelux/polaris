@@ -230,3 +230,47 @@ GitHub Actions 工作流在 `.github/workflows/singbox-srs.yaml`。
   最终用于编译 `.srs` 的 JSON
 - `flow-*.srs`
   最终给 sing-box 消费的规则产物
+
+
+
+
+# 需要填 GitHub Actions 的 SSH secrets。最少这几个：
+
+HYSTERIA_SSH_HOST
+服务器 IP 或域名，比如 1.2.3.4
+HYSTERIA_SSH_PORT
+SSH 端口，通常 22
+不填也会默认走 22
+HYSTERIA_SSH_USER
+登录用户，推荐 root，或者一个有免密 sudo 权限的部署用户
+HYSTERIA_SSH_PRIVATE_KEY
+部署私钥全文，建议专门生成一把 ed25519 key
+HYSTERIA_SSH_KNOWN_HOSTS
+服务器 host key，来自 ssh-keyscan
+你还需要在服务器上做两件事：
+
+把公钥加到目标用户的 ~/.ssh/authorized_keys
+如果不是 root，这个用户要能免密执行：
+写 /etc/hysteria/hy2-acl.acl
+systemctl restart hysteria-server.service
+systemctl is-active hysteria-server.service
+最简单的准备方式是：
+
+ssh-keygen -t ed25519 -f hy2-acl-deploy -C "github-actions-hysteria-acl"
+然后：
+
+hy2-acl-deploy 的内容填到 HYSTERIA_SSH_PRIVATE_KEY
+hy2-acl-deploy.pub 追加到服务器用户的 authorized_keys
+HYSTERIA_SSH_KNOWN_HOSTS 这样取：
+
+ssh-keyscan -p 22 your-server.example.com
+把输出整段填进去。
+
+一套示例：
+
+HYSTERIA_SSH_HOST = your-server.example.com
+HYSTERIA_SSH_PORT = 22
+HYSTERIA_SSH_USER = root
+HYSTERIA_SSH_PRIVATE_KEY = -----BEGIN OPENSSH PRIVATE KEY----- ...
+HYSTERIA_SSH_KNOWN_HOSTS = your-server.example.com ssh-ed25519 AAAAC3...
+补一句：这把私钥最好不要加 passphrase，不然当前 workflow 无法交互解锁。

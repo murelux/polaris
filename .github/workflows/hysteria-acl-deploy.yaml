@@ -1,0 +1,99 @@
+name: Deploy Hysteria ACL
+
+on:
+  push:
+    branches:
+      - av
+    paths:
+      - "hysteria/rule.acl"
+      - ".github/workflows/hysteria-acl-deploy.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hysteria-acl-deploy
+  cancel-in-progress: false
+
+env:
+  DEPLOY_PATH: /etc/hysteria/hy2-acl.acl
+  REMOTE_TMP_PATH: /tmp/hy2-acl.acl.tmp
+  SERVICE_NAME: hysteria-server.service
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.HYSTERIA_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.HYSTERIA_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+
+          : "${SSH_PRIVATE_KEY:?Missing secret HYSTERIA_SSH_PRIVATE_KEY}"
+          : "${SSH_KNOWN_HOSTS:?Missing secret HYSTERIA_SSH_KNOWN_HOSTS}"
+
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Upload ACL
+        env:
+          SSH_HOST: ${{ secrets.HYSTERIA_SSH_HOST }}
+          SSH_PORT: ${{ secrets.HYSTERIA_SSH_PORT }}
+          SSH_USER: ${{ secrets.HYSTERIA_SSH_USER }}
+        run: |
+          set -euo pipefail
+
+          : "${SSH_HOST:?Missing secret HYSTERIA_SSH_HOST}"
+          : "${SSH_USER:?Missing secret HYSTERIA_SSH_USER}"
+          SSH_PORT="${SSH_PORT:-22}"
+
+          scp -P "$SSH_PORT" "hysteria/rule.acl" "${SSH_USER}@${SSH_HOST}:${REMOTE_TMP_PATH}"
+
+      - name: Install ACL
+        env:
+          SSH_HOST: ${{ secrets.HYSTERIA_SSH_HOST }}
+          SSH_PORT: ${{ secrets.HYSTERIA_SSH_PORT }}
+          SSH_USER: ${{ secrets.HYSTERIA_SSH_USER }}
+        run: |
+          set -euo pipefail
+
+          : "${SSH_HOST:?Missing secret HYSTERIA_SSH_HOST}"
+          : "${SSH_USER:?Missing secret HYSTERIA_SSH_USER}"
+          SSH_PORT="${SSH_PORT:-22}"
+
+          ssh -p "$SSH_PORT" "${SSH_USER}@${SSH_HOST}" \
+            "DEST_PATH='${DEPLOY_PATH}' SERVICE_NAME='${SERVICE_NAME}' REMOTE_TMP_PATH='${REMOTE_TMP_PATH}' bash -se" <<'EOF'
+          set -euo pipefail
+          trap 'rm -f "$REMOTE_TMP_PATH"' EXIT
+
+          if [ ! -s "$REMOTE_TMP_PATH" ]; then
+            echo "Uploaded ACL is missing or empty."
+            exit 1
+          fi
+
+          if command -v sudo >/dev/null 2>&1 && [ "$(id -u)" -ne 0 ]; then
+            SUDO="sudo"
+          else
+            SUDO=""
+          fi
+
+          if [ -f "$DEST_PATH" ] && $SUDO cmp -s "$REMOTE_TMP_PATH" "$DEST_PATH"; then
+            echo "ACL unchanged; skipping restart."
+            exit 0
+          fi
+
+          $SUDO install -D -m 0644 "$REMOTE_TMP_PATH" "$DEST_PATH"
+
+          $SUDO systemctl restart "$SERVICE_NAME"
+          $SUDO systemctl is-active --quiet "$SERVICE_NAME"
+          echo "ACL deployed and $SERVICE_NAME restarted."
+          EOF
