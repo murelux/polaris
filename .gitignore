@@ -1,0 +1,9 @@
+.codex-temp/
+.idea/
+__pycache__/
+*.pyc
+sing-box/aggregate/.compile-proxy/
+
+# OS-generated files
+Thumbs.db
+.DS_Store

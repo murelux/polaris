@@ -1,20 +1,53 @@
 import json
+import ipaddress
+import urllib.error
 import urllib.request
 from pathlib import Path
 
-RULE_SET_VERSION = 4
-SCRIPT_DIR = Path(__file__).resolve().parent
-PROXY_SERVICE_FILE = SCRIPT_DIR / "proxy-services.json"
+RULE_SET_VERSION = 4  # sing-box headless rule-set source format version
+AGGREGATE_DIR = Path(__file__).resolve().parent
+SING_BOX_DIR = AGGREGATE_DIR.parent
+CURATED_DIR = SING_BOX_DIR / "manual"
+CN_CURATED_FILE = CURATED_DIR / "curated-cn.json"
+PROXY_CURATED_FILE = CURATED_DIR / "curated-proxy.json"
+CN_AUTOMATED_FILE = AGGREGATE_DIR / "automated-cn.json"
+PROXY_AUTOMATED_FILE = AGGREGATE_DIR / "automated-proxy.json"
+MERGED_CN_FILE = AGGREGATE_DIR / "merged-cn.json"
+MERGED_PROXY_FILE = AGGREGATE_DIR / "merged-proxy.json"
+RULE_VALUE_FIELDS = ("domain_suffix", "domain", "domain_keyword", "ip_cidr")
+RULE_MATCH_FIELDS = ("match_domain_suffix", "match_domain")
+RULE_EXCLUSION_FIELDS = (
+    "exclude_domain_suffix",
+    "exclude_domain",
+    "exclude_domain_keyword",
+    "exclude_ip_cidr",
+)
+EXTRA_RULES_FIELD = "extra_rules"
+PROXY_FLOW_ALLOWED_FIELDS = {*RULE_MATCH_FIELDS, *RULE_VALUE_FIELDS, *RULE_EXCLUSION_FIELDS}
 
 UPSTREAM = {
     "proxy": "https://raw.githubusercontent.com/Loyalsoldier/v2ray-rules-dat/release/proxy-list.txt",
     "cn": "https://raw.githubusercontent.com/Loyalsoldier/v2ray-rules-dat/release/direct-list.txt",
+    "geoip_cn_dat": "https://github.com/v2fly/geoip/releases/latest/download/cn.dat",
 }
 
 
 def fetch(url: str) -> list[str]:
-    with urllib.request.urlopen(url, timeout=60) as response:
-        return response.read().decode("utf-8").splitlines()
+    print(f"Fetching {url}...")
+    try:
+        with urllib.request.urlopen(url, timeout=60) as response:
+            return response.read().decode("utf-8").splitlines()
+    except (urllib.error.URLError, UnicodeDecodeError, TimeoutError, OSError) as exc:
+        raise RuntimeError(f"Failed to fetch upstream URL: {url}") from exc
+
+
+def fetch_bytes(url: str) -> bytes:
+    print(f"Fetching {url}...")
+    try:
+        with urllib.request.urlopen(url, timeout=60) as response:
+            return response.read()
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise RuntimeError(f"Failed to fetch upstream URL: {url}") from exc
 
 
 def parse_loyalsoldier(lines: list[str]) -> tuple[list[str], list[str], list[str]]:
@@ -43,6 +76,97 @@ def parse_loyalsoldier(lines: list[str]) -> tuple[list[str], list[str], list[str
 def load_json(path: Path) -> dict:
     with path.open(encoding="utf-8-sig") as file:
         return json.load(file)
+
+
+def load_rule_set(path: Path) -> dict:
+    rule_set = load_json(path)
+    rules = rule_set.get("rules")
+    version = rule_set.get("version", RULE_SET_VERSION)
+
+    if version != RULE_SET_VERSION:
+        raise ValueError(f"Unsupported rule-set version in {path}: {version}")
+    if not isinstance(rules, list):
+        raise ValueError(f"Invalid rule-set in {path}: missing rules array")
+    validate_rule_set_rules(path, rules)
+
+    return {"version": RULE_SET_VERSION, "rules": rules}
+
+
+def validate_string_list(path: Path, field_name: str, value) -> None:
+    if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
+        raise ValueError(f"Invalid '{field_name}' in {path}: expected a list of strings")
+
+
+def validate_rule_set_rules(path: Path, rules: list[dict]) -> None:
+    for index, rule in enumerate(rules, start=1):
+        if not isinstance(rule, dict):
+            raise ValueError(f"Invalid rule #{index} in {path}: expected an object")
+        for field_name, value in rule.items():
+            if field_name not in RULE_VALUE_FIELDS:
+                raise ValueError(
+                    f"Unsupported field '{field_name}' in {path} rule #{index}. "
+                    f"Allowed fields: {', '.join(RULE_VALUE_FIELDS)}"
+                )
+            validate_string_list(path, field_name, value)
+
+
+def validate_mapping_fields(path: Path, name: str, payload: dict, allowed_fields: set[str]) -> None:
+    for field_name, value in payload.items():
+        if field_name not in allowed_fields:
+            raise ValueError(
+                f"Unsupported field '{field_name}' in {path} entry '{name}'. "
+                f"Allowed fields: {', '.join(sorted(allowed_fields))}"
+        )
+        validate_string_list(path, field_name, value)
+
+
+def validate_extra_rules(path: Path, owner_name: str, value) -> list[dict]:
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValueError(f"Invalid {EXTRA_RULES_FIELD} in {path} {owner_name}: expected a list")
+    for index, rule in enumerate(value, start=1):
+        if not isinstance(rule, dict):
+            raise ValueError(
+                f"Invalid {EXTRA_RULES_FIELD} in {path} {owner_name} item #{index}: expected an object"
+            )
+    return value
+
+
+def validate_proxy_config(path: Path, config: dict) -> dict:
+    flows = config.get("flows")
+
+    if not isinstance(flows, dict) or not flows:
+        raise ValueError(f"Invalid {path}: 'flows' must be a non-empty object")
+
+    for flow_name, flow in flows.items():
+        if not isinstance(flow, dict):
+            raise ValueError(f"Invalid flow '{flow_name}' in {path}: expected an object")
+        validate_extra_rules(path, f"flow '{flow_name}'", flow.get(EXTRA_RULES_FIELD))
+        flow_fields = {field_name: value for field_name, value in flow.items() if field_name != EXTRA_RULES_FIELD}
+        validate_mapping_fields(path, flow_name, flow_fields, PROXY_FLOW_ALLOWED_FIELDS)
+
+    known_curated_files = {CN_CURATED_FILE.name, PROXY_CURATED_FILE.name}
+    unexpected_curated_files = []
+    for curated_path in CURATED_DIR.glob("curated-*.json"):
+        if curated_path.name in known_curated_files:
+            continue
+        unexpected_curated_files.append(curated_path.name)
+
+    if unexpected_curated_files:
+        raise ValueError(
+            f"Unexpected proxy override files in {CURATED_DIR}: {', '.join(sorted(unexpected_curated_files))}. "
+            f"Proxy rules are now maintained only in {PROXY_CURATED_FILE.name}."
+        )
+
+    return flows
+
+
+def first_rule(rule_set: dict, *, source_name: str) -> dict:
+    rules = rule_set.get("rules", [])
+    if not rules:
+        raise ValueError(f"{source_name} is empty")
+    return rules[0]
 
 
 def is_same_or_subdomain(domain: str, root: str) -> bool:
@@ -99,105 +223,344 @@ def build_source(
     return {"version": RULE_SET_VERSION, "rules": rules}
 
 
-def write_rule_set(name: str, rule_set: dict) -> None:
-    output_path = SCRIPT_DIR / f"{name}.json"
-    with output_path.open("w", encoding="utf-8", newline="\n") as file:
+def merge_rule_sets(*rule_sets: dict) -> dict:
+    rules: list[dict] = []
+    for rule_set in rule_sets:
+        rules.extend(rule_set.get("rules", []))
+    return {"version": RULE_SET_VERSION, "rules": rules}
+
+
+def build_passthrough_rule_set(extra_rules: list[dict]) -> dict:
+    return {"version": RULE_SET_VERSION, "rules": extra_rules}
+
+
+def write_rule_set(path: Path, rule_set: dict) -> None:
+    print(f"Writing {path}...")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="\n") as file:
         json.dump(rule_set, file, indent=2, ensure_ascii=False)
         file.write("\n")
 
 
-def collect_proxy_domains(
+def write_json_file(path: Path, payload: dict) -> None:
+    print(f"Writing {path}...")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="\n") as file:
+        json.dump(payload, file, indent=2, ensure_ascii=False)
+        file.write("\n")
+
+
+def read_proto_varint(data: bytes, offset: int) -> tuple[int, int]:
+    value = 0
+    shift = 0
+    while True:
+        if offset >= len(data):
+            raise ValueError("Unexpected end of protobuf data while reading varint")
+        chunk = data[offset]
+        offset += 1
+        value |= (chunk & 0x7F) << shift
+        if chunk < 0x80:
+            return value, offset
+        shift += 7
+        if shift > 63:
+            raise ValueError("Invalid protobuf varint: too many bytes")
+
+
+def iter_proto_fields(data: bytes):
+    offset = 0
+    while offset < len(data):
+        key, offset = read_proto_varint(data, offset)
+        field_number = key >> 3
+        wire_type = key & 0x07
+
+        if wire_type == 0:
+            value, offset = read_proto_varint(data, offset)
+        elif wire_type == 2:
+            size, offset = read_proto_varint(data, offset)
+            end = offset + size
+            if end > len(data):
+                raise ValueError("Unexpected end of protobuf data while reading length-delimited field")
+            value = data[offset:end]
+            offset = end
+        else:
+            raise ValueError(f"Unsupported protobuf wire type: {wire_type}")
+
+        yield field_number, wire_type, value
+
+
+def parse_v2fly_cidr_message(data: bytes) -> str:
+    ip_bytes = None
+    prefix = None
+    for field_number, wire_type, value in iter_proto_fields(data):
+        if field_number == 1 and wire_type == 2:
+            ip_bytes = value
+        elif field_number == 2 and wire_type == 0:
+            prefix = value
+
+    if ip_bytes is None or prefix is None:
+        raise ValueError("Invalid v2fly CIDR message: missing ip or prefix")
+
+    return f"{ipaddress.ip_address(ip_bytes)}/{prefix}"
+
+
+def parse_v2fly_geoip_message(data: bytes) -> tuple[str | None, list[str]]:
+    country_code = None
+    cidrs: list[str] = []
+    for field_number, wire_type, value in iter_proto_fields(data):
+        if field_number == 1 and wire_type == 2:
+            country_code = value.decode("utf-8")
+        elif field_number == 2 and wire_type == 2:
+            cidrs.append(parse_v2fly_cidr_message(value))
+    return country_code, cidrs
+
+
+def fetch_v2fly_geoip_cn() -> list[str]:
+    print(f"Decoding {UPSTREAM['geoip_cn_dat']} via v2fly/geoip protobuf format...")
+    data = fetch_bytes(UPSTREAM["geoip_cn_dat"])
+    cidrs: list[str] = []
+
+    for field_number, wire_type, value in iter_proto_fields(data):
+        if field_number != 1 or wire_type != 2:
+            continue
+        country_code, entry_cidrs = parse_v2fly_geoip_message(value)
+        if country_code and country_code.casefold() == "cn":
+            cidrs.extend(entry_cidrs)
+
+    if not cidrs:
+        raise ValueError(f"v2fly geoip cn.dat did not contain a 'cn' entry: {UPSTREAM['geoip_cn_dat']}")
+
+    return sorted(set(cidrs))
+
+
+def cleanup_stale_generated_files() -> None:
+    keep_generated_files = {
+        CN_AUTOMATED_FILE.name,
+        PROXY_AUTOMATED_FILE.name,
+        MERGED_CN_FILE.name,
+        MERGED_PROXY_FILE.name,
+    }
+    legacy_generated_files = {
+        "cn.json",
+        "proxy.json",
+        "flow-cn.json",
+        "flow-cn-merged.json",
+        "cn-automated.json",
+        "proxy-automated.json",
+        "us-automated.json",
+        "uk-automated.json",
+        "jp-automated.json",
+        "flow-proxy-us.json",
+        "merged-proxy-us.json",
+        "merged-proxy-uk.json",
+        "merged-proxy-jp.json",
+        "合成-cn.json",
+        "合成-proxy-us.json",
+    }
+
+    for path in AGGREGATE_DIR.glob("*.json"):
+        if path.name in keep_generated_files:
+            continue
+        if (
+            path.name in legacy_generated_files
+            or path.name.startswith("automated-")
+            or path.name.startswith("merged-")
+            or path.name.startswith("合成-")
+            or path.name.endswith("-automated.json")
+        ):
+            path.unlink()
+
+
+def create_rule_values() -> dict[str, list[str]]:
+    return {field: [] for field in RULE_VALUE_FIELDS}
+
+
+def extend_rule_values(target: dict[str, list[str]], source: dict) -> None:
+    for field in RULE_VALUE_FIELDS:
+        target[field].extend(source.get(field, []))
+
+
+def apply_rule_value_exclusions(target: dict[str, list[str]], source: dict) -> None:
+    exclude_suffixes = source.get("exclude_domain_suffix", [])
+    exclude_domains = set(source.get("exclude_domain", []))
+    exclude_keywords = set(source.get("exclude_domain_keyword", []))
+    exclude_ip_cidrs = set(source.get("exclude_ip_cidr", []))
+
+    if exclude_suffixes:
+        target["domain_suffix"] = [
+            suffix
+            for suffix in target["domain_suffix"]
+            if not any(is_same_or_subdomain(suffix, root) for root in exclude_suffixes)
+        ]
+        target["domain"] = [
+            domain
+            for domain in target["domain"]
+            if not any(is_same_or_subdomain(domain, root) for root in exclude_suffixes)
+        ]
+
+    if exclude_domains:
+        target["domain"] = [domain for domain in target["domain"] if domain not in exclude_domains]
+
+    if exclude_keywords:
+        target["domain_keyword"] = [
+            keyword for keyword in target["domain_keyword"] if keyword not in exclude_keywords
+        ]
+
+    if exclude_ip_cidrs:
+        target["ip_cidr"] = [ip for ip in target["ip_cidr"] if ip not in exclude_ip_cidrs]
+
+
+def subtract_rule_values(rule: dict, baseline: dict) -> dict:
+    result = {}
+    baseline_suffixes = baseline.get("domain_suffix", [])
+    baseline_domains = set(baseline.get("domain", []))
+    baseline_keywords = set(baseline.get("domain_keyword", []))
+    baseline_ip_cidrs = {
+        4: [],
+        6: [],
+    }
+    for value in baseline.get("ip_cidr", []):
+        network = ipaddress.ip_network(value, strict=False)
+        baseline_ip_cidrs[network.version].append(network)
+
+    domain_suffixes = [
+        suffix
+        for suffix in rule.get("domain_suffix", [])
+        if not any(is_same_or_subdomain(suffix, root) for root in baseline_suffixes)
+    ]
+    if domain_suffixes:
+        result["domain_suffix"] = domain_suffixes
+
+    domains = []
+    for domain in rule.get("domain", []):
+        if domain in baseline_domains:
+            continue
+        if any(is_same_or_subdomain(domain, root) for root in baseline_suffixes):
+            continue
+        domains.append(domain)
+    if domains:
+        result["domain"] = domains
+
+    keywords = [keyword for keyword in rule.get("domain_keyword", []) if keyword not in baseline_keywords]
+    if keywords:
+        result["domain_keyword"] = keywords
+
+    ip_cidrs = []
+    for value in rule.get("ip_cidr", []):
+        network = ipaddress.ip_network(value, strict=False)
+        if any(network.subnet_of(base_network) for base_network in baseline_ip_cidrs[network.version]):
+            continue
+        ip_cidrs.append(value)
+    if ip_cidrs:
+        result["ip_cidr"] = ip_cidrs
+
+    return result
+
+
+def subtract_rule_set(rule_set: dict, baseline_rule_set: dict) -> dict:
+    baseline_rule = first_rule(baseline_rule_set, source_name="baseline rule-set")
+    cleaned_rules = []
+    for rule in rule_set.get("rules", []):
+        cleaned_rule = subtract_rule_values(rule, baseline_rule)
+        if cleaned_rule:
+            cleaned_rules.append(cleaned_rule)
+    return {"version": RULE_SET_VERSION, "rules": cleaned_rules}
+
+
+def collect_proxy_rule_values(
     upstream_suffixes: list[str],
     upstream_domains: list[str],
-    service_names: list[str],
-    services: dict,
-) -> tuple[list[str], list[str], list[str]]:
-    domain_suffixes: list[str] = []
-    domains: list[str] = []
-    ip_cidrs: list[str] = []
+    config: dict,
+) -> dict[str, list[str]]:
+    rule_values = create_rule_values()
+    match_suffixes = config.get("match_domain_suffix", [])
+    match_domains = set(config.get("match_domain", []))
 
-    for service_name in service_names:
-        service = services[service_name]
-        match_suffixes = service.get("match_domain_suffix", [])
-        match_domains = set(service.get("match_domain", []))
+    selected_suffixes = [
+        suffix
+        for suffix in upstream_suffixes
+        if any(is_same_or_subdomain(suffix, root) for root in match_suffixes)
+    ]
+    selected_domains = [
+        domain
+        for domain in upstream_domains
+        if domain in match_domains or any(is_same_or_subdomain(domain, root) for root in match_suffixes)
+    ]
 
-        selected_suffixes = [
-            suffix
-            for suffix in upstream_suffixes
-            if any(is_same_or_subdomain(suffix, root) for root in match_suffixes)
-        ]
-        selected_domains = [
-            domain
-            for domain in upstream_domains
-            if domain in match_domains
-            or any(is_same_or_subdomain(domain, root) for root in match_suffixes)
-        ]
-
-        domain_suffixes += selected_suffixes
-        domain_suffixes += service.get("domain_suffix", [])
-        domains += selected_domains
-        domains += service.get("domain", [])
-        ip_cidrs += service.get("ip_cidr", [])
-
-        exclude_suffixes = service.get("exclude_domain_suffix", [])
-        exclude_domains = set(service.get("exclude_domain", []))
-        exclude_ip_cidrs = set(service.get("exclude_ip_cidr", []))
-
-        if exclude_suffixes:
-            domain_suffixes = [
-                suffix
-                for suffix in domain_suffixes
-                if not any(is_same_or_subdomain(suffix, root) for root in exclude_suffixes)
-            ]
-            domains = [
-                domain
-                for domain in domains
-                if not any(is_same_or_subdomain(domain, root) for root in exclude_suffixes)
-            ]
-
-        if exclude_domains:
-            domains = [domain for domain in domains if domain not in exclude_domains]
-
-        if exclude_ip_cidrs:
-            ip_cidrs = [ip for ip in ip_cidrs if ip not in exclude_ip_cidrs]
-
-    return domain_suffixes, domains, ip_cidrs
+    rule_values["domain_suffix"].extend(selected_suffixes)
+    rule_values["domain"].extend(selected_domains)
+    extend_rule_values(rule_values, config)
+    apply_rule_value_exclusions(rule_values, config)
+    return rule_values
 
 
-def build_cn_rule_set() -> None:
+def build_cn_automated_rule_set() -> dict:
     upstream_suffixes, upstream_domains, upstream_keywords = parse_loyalsoldier(fetch(UPSTREAM["cn"]))
     rule_set = build_source(upstream_suffixes, upstream_domains, upstream_keywords)
-    write_rule_set("cn", rule_set)
+    if not rule_set["rules"]:
+        raise ValueError(f"CN automated rule-set resolved to an empty result from {UPSTREAM['cn']}")
+    write_rule_set(CN_AUTOMATED_FILE, rule_set)
+    return rule_set
 
 
-def build_proxy_rule_set() -> None:
-    config = load_json(PROXY_SERVICE_FILE)
-    services = config.get("services", {})
-    proxy = config.get("proxy", {})
-    include_services = proxy.get("include", [])
+def build_flow_cn_rule_set(cn_automated_rule_set: dict) -> None:
+    curated_payload = load_json(CN_CURATED_FILE)
+    curated_rule_set = load_rule_set(CN_CURATED_FILE)
+    extra_rules = validate_extra_rules(CN_CURATED_FILE, "top-level config", curated_payload.get(EXTRA_RULES_FIELD))
+    automated_rule = first_rule(cn_automated_rule_set, source_name="CN automated rule-set")
+    geoip_cn_cidrs = fetch_v2fly_geoip_cn()
+    cn_with_geoip_rule_set = build_source(
+        automated_rule.get("domain_suffix", []),
+        automated_rule.get("domain", []),
+        automated_rule.get("domain_keyword", []),
+        geoip_cn_cidrs,
+    )
+    curated_rule_set = subtract_rule_set(curated_rule_set, cn_with_geoip_rule_set)
+    extra_rule_set = build_passthrough_rule_set(extra_rules)
+    flow_cn_rule_set = merge_rule_sets(curated_rule_set, extra_rule_set, cn_with_geoip_rule_set)
+    write_rule_set(MERGED_CN_FILE, flow_cn_rule_set)
 
-    if not include_services:
-        raise ValueError(f"No proxy service groups configured in {PROXY_SERVICE_FILE}")
 
-    missing_services = [name for name in include_services if name not in services]
-    if missing_services:
-        raise ValueError(f"Missing service definitions: {', '.join(missing_services)}")
+def build_proxy_rule_sets() -> list[str]:
+    config = load_json(PROXY_CURATED_FILE)
+    flows = validate_proxy_config(PROXY_CURATED_FILE, config)
 
     upstream_suffixes, upstream_domains, _ = parse_loyalsoldier(fetch(UPSTREAM["proxy"]))
-    domain_suffixes, domains, ip_cidrs = collect_proxy_domains(
-        upstream_suffixes,
-        upstream_domains,
-        include_services,
-        services,
-    )
-    rule_set = build_source(domain_suffixes, domains, [], ip_cidrs)
-    write_rule_set("proxy", rule_set)
+    automated_flows: dict[str, dict] = {}
+    merged_flows: dict[str, dict] = {}
+    output_names: list[str] = []
+
+    for flow_name, flow in flows.items():
+        # Each proxy flow now carries its own upstream match selectors and local additions.
+        rule_values = collect_proxy_rule_values(upstream_suffixes, upstream_domains, flow)
+        extra_rules = validate_extra_rules(PROXY_CURATED_FILE, f"flow '{flow_name}'", flow.get(EXTRA_RULES_FIELD))
+
+        automated_rule_set = build_source(
+            rule_values["domain_suffix"],
+            rule_values["domain"],
+            rule_values["domain_keyword"],
+            rule_values["ip_cidr"],
+        )
+        if not automated_rule_set["rules"] and not extra_rules:
+            raise ValueError(f"Proxy flow '{flow_name}' resolved to an empty rule-set")
+
+        automated_flows[flow_name] = automated_rule_set
+        merged_flows[flow_name] = merge_rule_sets(
+            build_passthrough_rule_set(extra_rules),
+            automated_rule_set,
+        )
+        output_names.append(flow_name)
+
+    write_json_file(PROXY_AUTOMATED_FILE, {"flows": automated_flows})
+    write_json_file(MERGED_PROXY_FILE, {"flows": merged_flows})
+    cleanup_stale_generated_files()
+    return output_names
 
 
 def main() -> None:
-    build_proxy_rule_set()
-    build_cn_rule_set()
-    print("merge + dedup complete")
+    cn_automated_rule_set = build_cn_automated_rule_set()
+    build_flow_cn_rule_set(cn_automated_rule_set)
+    proxy_flow_names = build_proxy_rule_sets()
+    print("merge + dedup complete:", ", ".join(["cn", *proxy_flow_names]))
 
 
 if __name__ == "__main__":
