@@ -1,5 +1,6 @@
 import json
 import ipaddress
+import re
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -24,6 +25,7 @@ RULE_EXCLUSION_FIELDS = (
 )
 EXTRA_RULES_FIELD = "extra_rules"
 PROXY_FLOW_ALLOWED_FIELDS = {*RULE_MATCH_FIELDS, *RULE_VALUE_FIELDS, *RULE_EXCLUSION_FIELDS}
+FLOW_NAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 UPSTREAM = {
     "proxy": "https://raw.githubusercontent.com/Loyalsoldier/v2ray-rules-dat/release/proxy-list.txt",
@@ -134,12 +136,25 @@ def validate_extra_rules(path: Path, owner_name: str, value) -> list[dict]:
 
 
 def validate_proxy_config(path: Path, config: dict) -> dict:
+    allowed_top_level_fields = {"flows"}
+    unexpected_top_level_fields = sorted(set(config) - allowed_top_level_fields)
+    if unexpected_top_level_fields:
+        raise ValueError(
+            f"Unsupported top-level field(s) in {path}: {', '.join(unexpected_top_level_fields)}. "
+            f"Allowed fields: {', '.join(sorted(allowed_top_level_fields))}"
+        )
+
     flows = config.get("flows")
 
     if not isinstance(flows, dict) or not flows:
         raise ValueError(f"Invalid {path}: 'flows' must be a non-empty object")
 
     for flow_name, flow in flows.items():
+        if not FLOW_NAME_PATTERN.fullmatch(flow_name):
+            raise ValueError(
+                f"Invalid flow name '{flow_name}' in {path}. "
+                "Use lowercase letters, digits, and hyphens only."
+            )
         if not isinstance(flow, dict):
             raise ValueError(f"Invalid flow '{flow_name}' in {path}: expected an object")
         validate_extra_rules(path, f"flow '{flow_name}'", flow.get(EXTRA_RULES_FIELD))
@@ -504,6 +519,14 @@ def build_cn_automated_rule_set() -> dict:
 
 def build_flow_cn_rule_set(cn_automated_rule_set: dict) -> None:
     curated_payload = load_json(CN_CURATED_FILE)
+    allowed_top_level_fields = {"version", "rules", EXTRA_RULES_FIELD}
+    unexpected_top_level_fields = sorted(set(curated_payload) - allowed_top_level_fields)
+    if unexpected_top_level_fields:
+        raise ValueError(
+            f"Unsupported top-level field(s) in {CN_CURATED_FILE}: "
+            f"{', '.join(unexpected_top_level_fields)}. "
+            f"Allowed fields: {', '.join(sorted(allowed_top_level_fields))}"
+        )
     curated_rule_set = load_rule_set(CN_CURATED_FILE)
     extra_rules = validate_extra_rules(CN_CURATED_FILE, "top-level config", curated_payload.get(EXTRA_RULES_FIELD))
     automated_rule = first_rule(cn_automated_rule_set, source_name="CN automated rule-set")

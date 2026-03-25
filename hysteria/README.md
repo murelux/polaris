@@ -1,43 +1,23 @@
 # Hysteria ACL
 
-`hysteria/rule.acl` is deployed by GitHub Actions. The repository no longer uses a server-side pull script with a GitHub token.
+`hysteria/rule.acl` is the source ACL tracked in this repository.
 
-## Workflow
+The VPS deploys it by running a local scheduled pull script. The deployment script and its credentials live on the server, not in this repository.
 
-- Workflow file: `.github/workflows/hysteria-acl-deploy.yaml`
-- Triggers:
-  - push to branch `av` when `hysteria/rule.acl` changes
-  - manual `workflow_dispatch`
-- Behavior:
-  - uploads `hysteria/rule.acl` to the server over SSH
-  - compares it with `/etc/hysteria/hy2-acl.acl`
-  - replaces the file and restarts `hysteria-server.service` only when the ACL changed
+## Repository Scope
 
-## Required Secrets
+- `hysteria/rule.acl`: source ACL to be synced to the VPS
+- This repository does not store:
+  - VPS deployment scripts
+  - GitHub tokens
+  - SSH deployment secrets
 
-Configure these repository secrets before enabling the workflow:
+## Deployment Model
 
-- `HYSTERIA_SSH_HOST`: server hostname or IP
-- `HYSTERIA_SSH_PORT`: SSH port, usually `22`
-- `HYSTERIA_SSH_USER`: SSH username
-- `HYSTERIA_SSH_PRIVATE_KEY`: private key used by Actions
-- `HYSTERIA_SSH_KNOWN_HOSTS`: pinned host key entry for strict host verification
-
-Generate the `known_hosts` entry locally with a command like:
-
-```bash
-ssh-keyscan -p 22 your-server.example.com
-```
-
-Store the exact output in `HYSTERIA_SSH_KNOWN_HOSTS`.
-
-## Server Requirements
-
-- The SSH user must be `root`, or have passwordless `sudo` for:
-  - writing `/etc/hysteria/hy2-acl.acl`
-  - restarting `hysteria-server.service`
-- `systemctl` must manage the target service on the server
+- The VPS periodically downloads `hysteria/rule.acl` from the repository
+- The VPS updates `/etc/hysteria/hy2-acl.acl`
+- The VPS may restart `hysteria-server.service` after changes, depending on the local script
 
 ## Security Note
 
-The old pull-based script contained a hardcoded GitHub PAT and has been removed from the working tree. That token should be revoked immediately if it has not already been revoked, because removing the file does not remove exposure from git history or prior clones.
+If an older local pull script ever contained a hardcoded GitHub PAT, that token should be revoked after replacement. Credentials should stay on the VPS only and should not be committed to this repository.

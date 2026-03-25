@@ -6,7 +6,6 @@ reject(geoip:private)
 # --- 金融出站 ---
 us(suffix:paypal.com)
 us(suffix:chase.com)
-us(suffix:paypal.com)
 us(suffix:capitalone.com)
 us(suffix:paddle.com)
 us(suffix:dodopayments.com)
