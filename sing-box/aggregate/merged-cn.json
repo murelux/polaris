@@ -65842,7 +65842,6 @@
         "lousj.com",
         "lousw.com",
         "louyue.com",
-        "lovart.ai",
         "lovcuty.com",
         "love-freedom.com",
         "love-math-edu.com",
@@ -118191,6 +118190,7 @@
         "itunes-apple.com.akadns.net",
         "itunes.apple.com",
         "itunesconnect.apple.com",
+        "izattime.qcomgeo2.com",
         "js-cdn.music.apple.com",
         "km.support.apple.com",
         "ksn-cinfo-geo.kaspersky-labs.com",
@@ -118394,7 +118394,8 @@
         "www.support.apple.com",
         "www4-static.gog-statics.com",
         "xn--flw351e.com",
-        "xp.apple.com"
+        "xp.apple.com",
+        "xtratime.qcomgeo2.com"
       ],
       "ip_cidr": [
         "1.0.1.0/24",
