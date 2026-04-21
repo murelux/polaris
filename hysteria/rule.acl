@@ -36,6 +36,10 @@ us(suffix:ipcheck.ing)
 us(suffix:ip2location.com)
 us(suffix:azure.com)
 
+# --- 解锁 ---
+us(suffix:brightdata.com)
+us(suffix:yahoo.com)
+
 
 # --- 未匹配上述规则走直连 ---
 direct(all)
