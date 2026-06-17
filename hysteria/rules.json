@@ -1,0 +1,221 @@
+{
+  "_comment": "此文件与 rules.yaml 结构完全对应，仅用于比对参考",
+  "header": "# 从上到下的顺序进行匹配。\n# 默认 SOCKS 出站，其它 VPS 本机直连\n# 此文件由 hy-acl.py 自动生成，请勿手动编辑",
+  "base": [
+    "reject(geoip:private)",
+    "vps_direct(geoip:cn)",
+    "vps_direct(geosite:cn)"
+  ],
+  "groups": [
+    {
+      "name": "媒体出站",
+      "subgroups": [
+        {
+          "name": "动漫",
+          "action": "vps_direct",
+          "type": "suffix",
+          "entries": [
+            "83dm.com",
+            "animoe.org",
+            "anime1.me"
+          ],
+          "sites": [
+            {
+              "name": "age 系列",
+              "domains": [
+                "age.tv",
+                "agedm.io",
+                "agefans.com",
+                "agedm.com"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "影视",
+          "action": "vps_direct",
+          "type": "suffix",
+          "entries": [
+            "ddys.app",
+            "olevod.com"
+          ]
+        },
+        {
+          "name": "H站",
+          "action": "vps_direct",
+          "type": "suffix",
+          "entries": [
+            "jable.tv"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "资源站",
+      "subgroups": [
+        {
+          "name": "综合资源",
+          "action": "vps_direct",
+          "type": "suffix",
+          "entries": [
+            "ahhhhfs.com",
+            "babia.to"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "设计资源",
+      "subgroups": [
+        {
+          "name": "素材平台",
+          "action": "vps_direct",
+          "type": "suffix",
+          "entries": [
+            "ui8.net",
+            "ui.live",
+            "refero.design",
+            "uinotes.com",
+            "magnific.com",
+            "unsplash.com",
+            "ls.graphics",
+            "pixiv.net"
+          ]
+        },
+        {
+          "name": "灵感社区",
+          "action": "vps_direct",
+          "type": "suffix",
+          "entries": [
+            "pinterest.com",
+            "awwwards.com",
+            "dirbbble.com",
+            "daiguaji.com",
+            "maxon.net"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "网络工具",
+      "subgroups": [
+        {
+          "name": "代理相关",
+          "action": "vps_direct",
+          "type": "suffix",
+          "entries": [
+            "hysteria.network",
+            "sagernet.org"
+          ]
+        },
+        {
+          "name": "DNS 与广告过滤",
+          "action": "vps_direct",
+          "type": "suffix",
+          "entries": [
+            "adguard.com",
+            "adguard-vpn.com",
+            "adguard-dns.io",
+            "nextdns.io"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "服务器",
+      "subgroups": [
+        {
+          "name": "VPS 提供商",
+          "action": "vps_direct",
+          "type": "suffix",
+          "entries": [
+            "vmrack.net",
+            "bandwagonhost.com",
+            "racknerd.com",
+            "vultr.com",
+            "kamatera.com",
+            "dmit.io"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "论坛",
+      "subgroups": [
+        {
+          "name": "技术社区",
+          "action": "vps_direct",
+          "type": "suffix",
+          "entries": [
+            "linux.do",
+            "nodeseek.com",
+            "v2ex.com",
+            "machbbs.com"
+          ]
+        },
+        {
+          "name": "安全与隐私",
+          "action": "vps_direct",
+          "type": "suffix",
+          "entries": [
+            "privacyguides.net",
+            "malwaretips.com"
+          ]
+        },
+        {
+          "name": "其它论坛",
+          "action": "vps_direct",
+          "type": "suffix",
+          "entries": [
+            "mmybt.com",
+            "playbeasts.com",
+            "tutflix.org"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "软件服务",
+      "subgroups": [
+        {
+          "name": "开发工具",
+          "action": "vps_direct",
+          "type": "suffix",
+          "entries": [
+            "jetbrains.com",
+            "obsproject.com",
+            "gsap.com"
+          ]
+        },
+        {
+          "name": "在线服务",
+          "action": "vps_direct",
+          "type": "suffix",
+          "entries": [
+            "mypikpak.com",
+            "cloudconvert.com",
+            "brave.com"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "其它",
+      "subgroups": [
+        {
+          "name": "AI 与学习",
+          "action": "vps_direct",
+          "type": "suffix",
+          "entries": [
+            "huggingface.co",
+            "wikipedia.org"
+          ]
+        }
+      ]
+    }
+  ],
+  "footer": [
+    "# --- 未匹配上述规则走直连 ---",
+    "us(all)"
+  ]
+}
