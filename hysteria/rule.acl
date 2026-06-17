@@ -1,13 +1,14 @@
 # 从上到下的顺序进行匹配。
-# 默认 SOSCK 出站，其它 VPS 本机直连
+# 默认 SOCKS 出站，其它 VPS 本机直连
+# 此文件由 generate.py 自动生成，请勿手动编辑
 
 # --- 基础过滤 ---
 reject(geoip:private)
 vps_direct(geoip:cn)
 vps_direct(geosite:cn)
 
-
 # --- 媒体出站 ---
+# 媒体出站 / 动漫
 vps_direct(suffix:83dm.com)
 vps_direct(suffix:age.tv)
 vps_direct(suffix:agedm.io)
@@ -15,69 +16,87 @@ vps_direct(suffix:agefans.com)
 vps_direct(suffix:agedm.com)
 vps_direct(suffix:animoe.org)
 vps_direct(suffix:anime1.me)
+
+# 媒体出站 / 影视
 vps_direct(suffix:ddys.app)
-vps_direct(suffix:jable.tv)
 vps_direct(suffix:olevod.com)
 
+# 媒体出站 / 成人
+vps_direct(suffix:jable.tv)
+
 # --- 资源站 ---
+# 资源站 / 综合资源
 vps_direct(suffix:ahhhhfs.com)
 vps_direct(suffix:babia.to)
 
-# --- 设计资源站 ---
+# --- 设计资源 ---
+# 设计资源 / 素材平台
 vps_direct(suffix:ui8.net)
 vps_direct(suffix:ui.live)
 vps_direct(suffix:refero.design)
 vps_direct(suffix:uinotes.com)
 vps_direct(suffix:magnific.com)
-vps_direct(suffix:pinterest.com)
 vps_direct(suffix:unsplash.com)
-vps_direct(suffix:awwwards.com)
-vps_direct(suffix:pixiv.net)
 vps_direct(suffix:ls.graphics)
-vps_direct(suffix:dirbbble.com)
-vps_direct(suffix:maxon.net)
-vps_direct(suffix:daiguaji.com)
+vps_direct(suffix:pixiv.net)
 
-# --- 网络 ---
+# 设计资源 / 灵感社区
+vps_direct(suffix:pinterest.com)
+vps_direct(suffix:awwwards.com)
+vps_direct(suffix:dirbbble.com)
+vps_direct(suffix:daiguaji.com)
+vps_direct(suffix:maxon.net)
+
+# --- 网络工具 ---
+# 网络工具 / 代理相关
 vps_direct(suffix:hysteria.network)
 vps_direct(suffix:sagernet.org)
+
+# 网络工具 / DNS 与广告过滤
 vps_direct(suffix:adguard.com)
 vps_direct(suffix:adguard-vpn.com)
 vps_direct(suffix:adguard-dns.io)
 vps_direct(suffix:nextdns.io)
 
 # --- 服务器 ---
+# 服务器 / VPS 提供商
 vps_direct(suffix:vmrack.net)
 vps_direct(suffix:bandwagonhost.com)
 vps_direct(suffix:racknerd.com)
 vps_direct(suffix:vultr.com)
 vps_direct(suffix:kamatera.com)
 vps_direct(suffix:dmit.io)
-vps_direct(suffix:vultr.com)
-
-vps_direct(suffix:huggingface.co)
-
-vps_direct(suffix:gsap.com)
 
 # --- 论坛 ---
+# 论坛 / 技术社区
 vps_direct(suffix:linux.do)
 vps_direct(suffix:nodeseek.com)
+vps_direct(suffix:v2ex.com)
+vps_direct(suffix:machbbs.com)
+
+# 论坛 / 安全与隐私
 vps_direct(suffix:privacyguides.net)
 vps_direct(suffix:malwaretips.com)
+
+# 论坛 / 其它论坛
 vps_direct(suffix:mmybt.com)
-vps_direct(suffix:machbbs.com)
 vps_direct(suffix:playbeasts.com)
 vps_direct(suffix:tutflix.org)
-vps_direct(suffix:v2ex.com)
 
 # --- 软件服务 ---
+# 软件服务 / 开发工具
+vps_direct(suffix:jetbrains.com)
+vps_direct(suffix:obsproject.com)
+vps_direct(suffix:gsap.com)
+
+# 软件服务 / 在线服务
 vps_direct(suffix:mypikpak.com)
 vps_direct(suffix:cloudconvert.com)
-vps_direct(suffix:obsproject.com)
-vps_direct(suffix:jetbrains.com)
 vps_direct(suffix:brave.com)
 
 # --- 其它 ---
+# 其它 / AI 与学习
+vps_direct(suffix:huggingface.co)
 vps_direct(suffix:wikipedia.org)
 
 # --- 未匹配上述规则走直连 ---
