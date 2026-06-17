@@ -24,6 +24,7 @@ groups:
           - 83dm.com
           - animoe.org
           - anime1.me
+          - girigirilove.com
         sites:
           - name: age 系列
             domains:
@@ -87,6 +88,14 @@ groups:
         entries:
           - hysteria.network
           - sagernet.org
+        sites:
+          - name: Socks 服务商
+            domains:
+              - webshare.io
+              - iproyal.com
+              - ipburger.com
+              - proxy-seller.com
+              - nodemaven.com
 
       - name: DNS 与广告过滤
         action: vps_direct
@@ -95,6 +104,7 @@ groups:
           - adguard.com
           - adguard-vpn.com
           - adguard-dns.io
+          - adguard-mail.com
           - nextdns.io
 
   - name: 服务器
@@ -109,6 +119,7 @@ groups:
           - vultr.com
           - kamatera.com
           - dmit.io
+          - vircs.com
 
   - name: 论坛
     subgroups:
@@ -153,6 +164,24 @@ groups:
           - mypikpak.com
           - cloudconvert.com
           - brave.com
+
+  - name: 游戏
+    subgroups:
+      - name: 游戏平台
+        action: vps_direct
+        type: suffix
+        entries:
+          - steamcommunity.com
+          - steampowered.com
+          - epicgames.com
+          - gog.com
+
+      - name: 游戏资讯
+        action: vps_direct
+        type: suffix
+        entries:
+          - gamasutra.com
+          - gameinformer.com
 
   - name: 其它
     subgroups:
