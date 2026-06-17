@@ -1,0 +1,55 @@
+name: Generate Hysteria ACL
+
+on:
+  push:
+    branches:
+      - av
+    paths:
+      - "hysteria/rules.yaml"
+      - "hysteria/generate.py"
+      - ".github/workflows/hysteria-acl.yaml"
+  schedule:
+    - cron: "0 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          ref: av
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+          check-latest: true
+
+      - name: Install dependencies
+        run: pip install pyyaml
+
+      - name: Generate rule.acl
+        run: python hysteria/generate.py
+
+      - name: Verify output
+        run: |
+          if [ ! -s hysteria/rule.acl ]; then
+            echo "Error: rule.acl is empty or not created."
+            exit 1
+          fi
+          echo "rule.acl preview:"
+          head -20 hysteria/rule.acl
+
+      - name: Commit and Push
+        run: |
+          git config --global user.name "GitHub Action"
+          git config --global user.email "action@github.com"
+          git add hysteria/rule.acl
+          git commit -m "Auto-generate hysteria/rule.acl: $(date)" || echo "No changes to commit"
+          git push origin HEAD:av
