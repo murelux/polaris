@@ -1,6 +1,6 @@
 # 从上到下的顺序进行匹配。
 # 默认 SOCKS 出站，其它 VPS 本机直连
-# 此文件由 generate.py 自动生成，请勿手动编辑
+# 此文件由 hy-acl.py 自动生成，请勿手动编辑
 
 # --- 基础过滤 ---
 reject(geoip:private)
@@ -10,18 +10,20 @@ vps_direct(geosite:cn)
 # --- 媒体出站 ---
 # 媒体出站 / 动漫
 vps_direct(suffix:83dm.com)
+vps_direct(suffix:animoe.org)
+vps_direct(suffix:anime1.me)
+vps_direct(suffix:girigirilove.com)
+  # age 系列
 vps_direct(suffix:age.tv)
 vps_direct(suffix:agedm.io)
 vps_direct(suffix:agefans.com)
 vps_direct(suffix:agedm.com)
-vps_direct(suffix:animoe.org)
-vps_direct(suffix:anime1.me)
 
 # 媒体出站 / 影视
 vps_direct(suffix:ddys.app)
 vps_direct(suffix:olevod.com)
 
-# 媒体出站 / 成人
+# 媒体出站 / H站
 vps_direct(suffix:jable.tv)
 
 # --- 资源站 ---
@@ -51,11 +53,18 @@ vps_direct(suffix:maxon.net)
 # 网络工具 / 代理相关
 vps_direct(suffix:hysteria.network)
 vps_direct(suffix:sagernet.org)
+  # Socks 服务商
+vps_direct(suffix:webshare.io)
+vps_direct(suffix:iproyal.com)
+vps_direct(suffix:ipburger.com)
+vps_direct(suffix:proxy-seller.com)
+vps_direct(suffix:nodemaven.com)
 
 # 网络工具 / DNS 与广告过滤
 vps_direct(suffix:adguard.com)
 vps_direct(suffix:adguard-vpn.com)
 vps_direct(suffix:adguard-dns.io)
+vps_direct(suffix:adguard-mail.com)
 vps_direct(suffix:nextdns.io)
 
 # --- 服务器 ---
@@ -66,6 +75,7 @@ vps_direct(suffix:racknerd.com)
 vps_direct(suffix:vultr.com)
 vps_direct(suffix:kamatera.com)
 vps_direct(suffix:dmit.io)
+vps_direct(suffix:vircs.com)
 
 # --- 论坛 ---
 # 论坛 / 技术社区
@@ -93,6 +103,17 @@ vps_direct(suffix:gsap.com)
 vps_direct(suffix:mypikpak.com)
 vps_direct(suffix:cloudconvert.com)
 vps_direct(suffix:brave.com)
+
+# --- 游戏 ---
+# 游戏 / 游戏平台
+vps_direct(suffix:steamcommunity.com)
+vps_direct(suffix:steampowered.com)
+vps_direct(suffix:epicgames.com)
+vps_direct(suffix:gog.com)
+
+# 游戏 / 游戏资讯
+vps_direct(suffix:gamasutra.com)
+vps_direct(suffix:gameinformer.com)
 
 # --- 其它 ---
 # 其它 / AI 与学习
