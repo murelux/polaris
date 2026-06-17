@@ -1,11 +1,11 @@
 # Hysteria2 ACL 规则源文件
-# 生成命令：python hysteria/generate.py
+# 生成命令：python hysteria/hy-acl.py
 # 此文件是唯一需要手动维护的地方，rule.acl 由脚本自动生成
 
 header: |
   # 从上到下的顺序进行匹配。
   # 默认 SOCKS 出站，其它 VPS 本机直连
-  # 此文件由 generate.py 自动生成，请勿手动编辑
+  # 此文件由 hy-acl.py 自动生成，请勿手动编辑
 
 # 优先级最高：基础过滤（raw lines，直接写入）
 base:
@@ -22,12 +22,15 @@ groups:
         type: suffix
         entries:
           - 83dm.com
-          - age.tv
-          - agedm.io
-          - agefans.com
-          - agedm.com
           - animoe.org
           - anime1.me
+        sites:
+          - name: age 系列
+            domains:
+              - age.tv
+              - agedm.io
+              - agefans.com
+              - agedm.com
 
       - name: 影视
         action: vps_direct
@@ -36,7 +39,7 @@ groups:
           - ddys.app
           - olevod.com
 
-      - name: 成人
+      - name: H站
         action: vps_direct
         type: suffix
         entries:

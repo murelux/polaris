@@ -6,7 +6,7 @@ on:
       - av
     paths:
       - "hysteria/rules.yaml"
-      - "hysteria/generate.py"
+      - "hysteria/hy-acl.py"
       - ".github/workflows/hysteria-acl.yaml"
   schedule:
     - cron: "0 22 * * *"
@@ -35,7 +35,7 @@ jobs:
         run: pip install pyyaml
 
       - name: Generate rule.acl
-        run: python hysteria/generate.py
+        run: python hysteria/hy-acl.py
 
       - name: Verify output
         run: |
