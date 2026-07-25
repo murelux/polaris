@@ -17,6 +17,8 @@
   CN 规则的手工补录文件。
 - `curated-proxy.json`
   `proxy` 规则的唯一手工入口，按国家维护 `flows`。
+- `flow-direct.json`
+  服务器媒体直连规则的手工入口，不依赖上游列表。
 
 ### `curated-cn.json`
 
@@ -98,6 +100,19 @@
 }
 ```
 
+### `flow-direct.json`
+
+纯手工维护的媒体直连规则，格式与 `curated-cn.json` 相同：
+
+- `version` / `rules`
+  标准 sing-box rule-set source format；`rules` 必须存在且非空。
+- `extra_rules`
+  可选透传层，原样写入 `aggregate/merged-direct.json`。
+
+基础字段同样只有：`domain_suffix`、`domain`、`domain_keyword`、`ip_cidr`。
+
+不拉取上游、不做 GeoIP、不与 CN 规则做减法；脚本只负责校验、去重排序后写出 `merged-direct.json`。
+
 ## `extra_rules` 的作用与边界
 
 - 目的：
@@ -133,6 +148,7 @@
   2. 生成 `automated-cn.json` 和 `automated-proxy.json`
   3. 将 `curated-cn.json`、`extra_rules` 与自动规则合并为 `merged-cn.json`
   4. 将 `curated-proxy.json` 的各国家 flow 与自动规则合并为 `merged-proxy.json`
+  5. 校验并写出 `flow-direct.json` 为 `merged-direct.json`
 - `automated-cn.json`
   从上游 CN 直连规则生成的自动文件。
 - `automated-proxy.json`
@@ -141,11 +157,15 @@
   CN 的最终编译输入。
 - `merged-proxy.json`
   `proxy` 的最终编译输入，顶层同样使用 `flows`。
+- `merged-direct.json`
+  媒体直连规则的最终编译输入。
 
 ## 根目录 `.srs`
 
 - `flow-cn.srs`
   最终给 sing-box 使用的 CN 规则。
+- `flow-direct.srs`
+  最终给 sing-box 使用的服务器媒体直连规则。
 - `flow-proxy-<country>.srs`
   最终给 sing-box 使用的国家代理规则，例如 `flow-proxy-us.srs`、`flow-proxy-uk.srs`、`flow-proxy-jp.srs`。
 
@@ -156,6 +176,10 @@
   + `v2fly/geoip` 的 CN CIDR
   => `aggregate/merged-cn.json`
   => `flow-cn.srs`
+
+- `manual/flow-direct.json`
+  => `aggregate/merged-direct.json`
+  => `flow-direct.srs`
 
 - `manual/curated-proxy.json`
   + 上游 `proxy-list`
@@ -191,8 +215,9 @@ GitHub Actions 工作流在 `.github/workflows/singbox-srs.yaml`。
 - 构建顺序：
   1. 运行 `python sing-box/aggregate/merge.py`
   2. 编译 `aggregate/merged-cn.json -> flow-cn.srs`
-  3. 从 `aggregate/merged-proxy.json` 的 `flows` 中按国家拆出 rule-set
-  4. 循环编译 `flow-proxy-*.srs`
+  3. 编译 `aggregate/merged-direct.json -> flow-direct.srs`
+  4. 从 `aggregate/merged-proxy.json` 的 `flows` 中按国家拆出 rule-set
+  5. 循环编译 `flow-proxy-*.srs`
 - 如果生成结果有变化，工作流会自动提交 `sing-box/` 下的变更
 
 注意：
@@ -219,6 +244,7 @@ GitHub Actions 工作流在 `.github/workflows/singbox-srs.yaml`。
 - 手工规则只改 `manual/` 下的文件
 - 不要手改 `aggregate/automated-*.json` 和 `aggregate/merged-*.json`
 - `proxy` 规则统一维护在 `manual/curated-proxy.json`
+- 媒体直连规则只改 `manual/flow-direct.json`
 - `merge.py` 会校验：
   - `manual/` 里的基础结构是否合法
   - `curated-proxy.json` 里是否残留旧的 `curated-<country>.json`

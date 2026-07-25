@@ -11,10 +11,12 @@ SING_BOX_DIR = AGGREGATE_DIR.parent
 CURATED_DIR = SING_BOX_DIR / "manual"
 CN_CURATED_FILE = CURATED_DIR / "curated-cn.json"
 PROXY_CURATED_FILE = CURATED_DIR / "curated-proxy.json"
+DIRECT_CURATED_FILE = CURATED_DIR / "flow-direct.json"
 CN_AUTOMATED_FILE = AGGREGATE_DIR / "automated-cn.json"
 PROXY_AUTOMATED_FILE = AGGREGATE_DIR / "automated-proxy.json"
 MERGED_CN_FILE = AGGREGATE_DIR / "merged-cn.json"
 MERGED_PROXY_FILE = AGGREGATE_DIR / "merged-proxy.json"
+MERGED_DIRECT_FILE = AGGREGATE_DIR / "merged-direct.json"
 RULE_VALUE_FIELDS = ("domain_suffix", "domain", "domain_keyword", "ip_cidr")
 RULE_MATCH_FIELDS = ("match_domain_suffix", "match_domain")
 RULE_EXCLUSION_FIELDS = (
@@ -353,6 +355,7 @@ def cleanup_stale_generated_files() -> None:
         PROXY_AUTOMATED_FILE.name,
         MERGED_CN_FILE.name,
         MERGED_PROXY_FILE.name,
+        MERGED_DIRECT_FILE.name,
     }
     legacy_generated_files = {
         "cn.json",
@@ -543,6 +546,41 @@ def build_flow_cn_rule_set(cn_automated_rule_set: dict) -> None:
     write_rule_set(MERGED_CN_FILE, flow_cn_rule_set)
 
 
+def build_flow_direct_rule_set() -> None:
+    curated_payload = load_json(DIRECT_CURATED_FILE)
+    allowed_top_level_fields = {"version", "rules", EXTRA_RULES_FIELD}
+    unexpected_top_level_fields = sorted(set(curated_payload) - allowed_top_level_fields)
+    if unexpected_top_level_fields:
+        raise ValueError(
+            f"Unsupported top-level field(s) in {DIRECT_CURATED_FILE}: "
+            f"{', '.join(unexpected_top_level_fields)}. "
+            f"Allowed fields: {', '.join(sorted(allowed_top_level_fields))}"
+        )
+    curated_rule_set = load_rule_set(DIRECT_CURATED_FILE)
+    extra_rules = validate_extra_rules(
+        DIRECT_CURATED_FILE, "top-level config", curated_payload.get(EXTRA_RULES_FIELD)
+    )
+
+    rule_values = create_rule_values()
+    for rule in curated_rule_set.get("rules", []):
+        extend_rule_values(rule_values, rule)
+
+    normalized_rule_set = build_source(
+        rule_values["domain_suffix"],
+        rule_values["domain"],
+        rule_values["domain_keyword"],
+        rule_values["ip_cidr"],
+    )
+    if not normalized_rule_set["rules"] and not extra_rules:
+        raise ValueError(f"Direct flow rule-set resolved to an empty result from {DIRECT_CURATED_FILE}")
+
+    flow_direct_rule_set = merge_rule_sets(
+        build_passthrough_rule_set(extra_rules),
+        normalized_rule_set,
+    )
+    write_rule_set(MERGED_DIRECT_FILE, flow_direct_rule_set)
+
+
 def build_proxy_rule_sets() -> list[str]:
     config = load_json(PROXY_CURATED_FILE)
     flows = validate_proxy_config(PROXY_CURATED_FILE, config)
@@ -582,8 +620,9 @@ def build_proxy_rule_sets() -> list[str]:
 def main() -> None:
     cn_automated_rule_set = build_cn_automated_rule_set()
     build_flow_cn_rule_set(cn_automated_rule_set)
+    build_flow_direct_rule_set()
     proxy_flow_names = build_proxy_rule_sets()
-    print("merge + dedup complete:", ", ".join(["cn", *proxy_flow_names]))
+    print("merge + dedup complete:", ", ".join(["cn", "direct", *proxy_flow_names]))
 
 
 if __name__ == "__main__":

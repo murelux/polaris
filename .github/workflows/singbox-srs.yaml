@@ -57,9 +57,10 @@ jobs:
         run: |
           set -eo pipefail
 
-          rm -f sing-box/flow-cn.srs sing-box/flow-proxy-*.srs
+          rm -f sing-box/flow-cn.srs sing-box/flow-direct.srs sing-box/flow-proxy-*.srs
 
           ./sing-box-cli rule-set compile sing-box/aggregate/merged-cn.json -o sing-box/flow-cn.srs
+          ./sing-box-cli rule-set compile sing-box/aggregate/merged-direct.json -o sing-box/flow-direct.srs
 
           proxy_tmp_dir=$(mktemp -d)
           python - "$proxy_tmp_dir" <<'PY'
@@ -99,6 +100,7 @@ jobs:
 
           for file in \
             sing-box/flow-cn.srs \
+            sing-box/flow-direct.srs \
             "${proxy_outputs[@]}"; do
             if [ ! -s "$file" ]; then
               echo "Error: $file is empty or not created."

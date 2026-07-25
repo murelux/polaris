@@ -1,0 +1,19 @@
+{
+  "version": 4,
+  "rules": [
+    {
+      "domain_suffix": [
+        "83dm.com",
+        "age.tv",
+        "agedm.io",
+        "agefans.com",
+        "agedm.com",
+        "anime1.me",
+        "animoe.org",
+        "ddys.app",
+        "jable.tv",
+        "olevod.com"
+      ]
+    }
+  ]
+}
