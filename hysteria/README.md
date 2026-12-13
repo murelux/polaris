@@ -6,7 +6,9 @@ The VPS deploys it by running a local scheduled pull script. The deployment scri
 
 ## Repository Scope
 
-- `hysteria/rule.acl`: source ACL to be synced to the VPS
+- `hysteria/rules.yaml`: structured source rules (the only file to edit manually)
+- `hysteria/hy-acl.py`: generator script that renders `hysteria/rule.acl`
+- `hysteria/rule.acl`: generated ACL synced to the VPS
 - This repository does not store:
   - VPS deployment scripts
   - GitHub tokens

@@ -45,7 +45,7 @@ vps_direct(suffix:pixiv.net)
 # 设计资源 / 灵感社区
 vps_direct(suffix:pinterest.com)
 vps_direct(suffix:awwwards.com)
-vps_direct(suffix:dirbbble.com)
+vps_direct(suffix:dribbble.com)
 vps_direct(suffix:daiguaji.com)
 vps_direct(suffix:maxon.net)
 
@@ -120,5 +120,5 @@ vps_direct(suffix:gameinformer.com)
 vps_direct(suffix:huggingface.co)
 vps_direct(suffix:wikipedia.org)
 
-# --- 未匹配上述规则走直连 ---
+# --- 未匹配上述规则走默认出站 (us) ---
 us(all)

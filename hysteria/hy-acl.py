@@ -12,7 +12,7 @@ RULES_FILE = SCRIPT_DIR / "rules.yaml"
 OUTPUT_FILE = SCRIPT_DIR / "rule.acl"
 
 
-def render_group(group: dict, lines: list, parent_name: str = "") -> int:
+def render_group(group: dict, lines: list, seen: set[tuple[str, str, str]], parent_name: str = "") -> int:
     """递归渲染 group 或 subgroup，返回写入的规则条数。"""
     count = 0
     name = group["name"]
@@ -22,18 +22,18 @@ def render_group(group: dict, lines: list, parent_name: str = "") -> int:
         # 中间节点：输出标题并递归子组
         lines.append(f"# --- {name} ---")
         for sg in group["subgroups"]:
-            count += render_group(sg, lines, parent_name=name)
+            count += render_group(sg, lines, seen, parent_name=name)
     else:
         # 叶子节点：支持 entries 和 sites 混用
         lines.append(f"# {section}")
         action = group["action"]
         rule_type = group["type"]
-        seen = set()
 
         # 先输出独立 entries
         for entry in group.get("entries", []):
-            if entry not in seen:
-                seen.add(entry)
+            key = (action, rule_type, entry)
+            if key not in seen:
+                seen.add(key)
                 lines.append(f"{action}({rule_type}:{entry})")
                 count += 1
 
@@ -41,8 +41,9 @@ def render_group(group: dict, lines: list, parent_name: str = "") -> int:
         for site in group.get("sites", []):
             lines.append(f"  # {site['name']}")
             for domain in site["domains"]:
-                if domain not in seen:
-                    seen.add(domain)
+                key = (action, rule_type, domain)
+                if key not in seen:
+                    seen.add(key)
                     lines.append(f"{action}({rule_type}:{domain})")
                     count += 1
 
@@ -69,8 +70,9 @@ def generate():
 
     # Groups
     total_rules = 0
+    seen: set[tuple[str, str, str]] = set()
     for group in data["groups"]:
-        total_rules += render_group(group, lines)
+        total_rules += render_group(group, lines, seen)
 
     # Footer
     for line in data["footer"]:

@@ -76,7 +76,7 @@ groups:
         entries:
           - pinterest.com
           - awwwards.com
-          - dirbbble.com
+          - dribbble.com
           - daiguaji.com
           - maxon.net
 
@@ -194,5 +194,5 @@ groups:
 
 # 末尾兜底规则
 footer:
-  - "# --- 未匹配上述规则走直连 ---"
+  - "# --- 未匹配上述规则走默认出站 (us) ---"
   - "us(all)"

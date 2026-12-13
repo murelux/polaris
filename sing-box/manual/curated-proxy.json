@@ -10,6 +10,7 @@
         "google-analytics.com",
         "ggpht.com",
         "gvt1.com",
+        "gvt2.com",
         "1e100.net",
         "youtube.com",
         "youtube-nocookie.com",
@@ -92,7 +93,13 @@
         "ip2location.com",
         "anthropic.com",
         "claude.com",
-        "claude.ai"
+        "claude.ai",
+        "gvt1-cn.com",
+        "gvt2-cn.com",
+        "googleapis-cn.com",
+        "gstatic-cn.com",
+        "xn--ngstr-lra8j.com",
+        "pki.goog"
       ],
       "domain_keyword": [
         "google",

@@ -8,12 +8,14 @@ on:
       - "hysteria/rules.yaml"
       - "hysteria/hy-acl.py"
       - ".github/workflows/hysteria-acl.yaml"
-  schedule:
-    - cron: "0 22 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: polaris-av-build
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -51,5 +53,9 @@ jobs:
           git config --global user.name "GitHub Action"
           git config --global user.email "action@github.com"
           git add hysteria/rule.acl
-          git commit -m "Auto-generate hysteria/rule.acl: $(date)" || echo "No changes to commit"
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Auto-generate hysteria/rule.acl: $(date -u)"
           git push origin HEAD:av

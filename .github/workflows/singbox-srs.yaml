@@ -14,6 +14,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: polaris-av-build
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,10 +35,15 @@ jobs:
           check-latest: true
 
       - name: Install Sing-box
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eo pipefail
 
-          LATEST_VERSION=$(curl -s https://api.github.com/repos/SagerNet/sing-box/releases/latest | jq -r .tag_name)
+          LATEST_VERSION=$(curl -fsSL \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/SagerNet/sing-box/releases/latest | jq -r .tag_name)
 
           if [ -z "$LATEST_VERSION" ] || [ "$LATEST_VERSION" = "null" ]; then
             echo "Failed to get latest version"
@@ -43,12 +52,14 @@ jobs:
 
           echo "Installing sing-box version: $LATEST_VERSION"
 
-          curl -Lo sing-box.tar.gz "https://github.com/SagerNet/sing-box/releases/download/${LATEST_VERSION}/sing-box-${LATEST_VERSION#v}-linux-amd64.tar.gz"
-          
-          tar -xzf sing-box.tar.gz
-          mv sing-box-*/sing-box ./sing-box-cli
-          chmod +x sing-box-cli
-          ./sing-box-cli version
+          TMP_DIR=$(mktemp -d)
+          curl -fsSLo "$TMP_DIR/sing-box.tar.gz" "https://github.com/SagerNet/sing-box/releases/download/${LATEST_VERSION}/sing-box-${LATEST_VERSION#v}-linux-amd64.tar.gz"
+
+          tar -xzf "$TMP_DIR/sing-box.tar.gz" -C "$TMP_DIR"
+          mv "$TMP_DIR"/sing-box-*/sing-box /usr/local/bin/sing-box-cli
+          chmod +x /usr/local/bin/sing-box-cli
+          rm -rf "$TMP_DIR"
+          sing-box-cli version
 
       - name: Build aggregate JSON
         run: python sing-box/aggregate/merge.py
@@ -59,8 +70,8 @@ jobs:
 
           rm -f sing-box/flow-cn.srs sing-box/flow-direct.srs sing-box/flow-proxy-*.srs
 
-          ./sing-box-cli rule-set compile sing-box/aggregate/merged-cn.json -o sing-box/flow-cn.srs
-          ./sing-box-cli rule-set compile sing-box/aggregate/merged-direct.json -o sing-box/flow-direct.srs
+          sing-box-cli rule-set compile sing-box/aggregate/merged-cn.json -o sing-box/flow-cn.srs
+          sing-box-cli rule-set compile sing-box/aggregate/merged-direct.json -o sing-box/flow-direct.srs
 
           proxy_tmp_dir=$(mktemp -d)
           python - "$proxy_tmp_dir" <<'PY'
@@ -89,7 +100,7 @@ jobs:
               continue
             fi
             output="sing-box/flow-proxy-${country}.srs"
-            ./sing-box-cli rule-set compile "$proxy_tmp_dir/${country}.json" -o "$output"
+            sing-box-cli rule-set compile "$proxy_tmp_dir/${country}.json" -o "$output"
             proxy_outputs+=("$output")
           done < "$proxy_tmp_dir/countries.txt"
 
@@ -113,5 +124,9 @@ jobs:
           git config --global user.name "GitHub Action"
           git config --global user.email "action@github.com"
           git add -A sing-box
-          git commit -m "Auto-compile rule-set: $(date)" || echo "No changes to commit"
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Auto-compile rule-set: $(date -u)"
           git push origin HEAD:av

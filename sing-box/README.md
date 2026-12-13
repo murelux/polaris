@@ -26,6 +26,8 @@
 
 - `version` / `rules`
   仍然是标准的 sing-box rule-set source format，所以 `rules` 必须存在；如果暂时只想写 `extra_rules`，也要保留 `"rules": []`。
+- `exclude_domain_suffix` / `exclude_domain` / `exclude_domain_keyword` / `exclude_ip_cidr`
+  可选排除层，用于从上游 CN 规则或 GeoIP 中剔除误匹配项。
 - `extra_rules`
   透传层。这里的每个对象都会原样写入最终的 `aggregate/merged-cn.json`。
 
@@ -194,7 +196,9 @@
 - `proxy`
   `https://raw.githubusercontent.com/Loyalsoldier/v2ray-rules-dat/release/proxy-list.txt`
 - `cn`
-  `https://raw.githubusercontent.com/Loyalsoldier/v2ray-rules-dat/release/direct-list.txt`
+  `https://raw.githubusercontent.com/Loyalsoldier/v2ray-rules-dat/release/direct-list.txt`（自动剔除上游 `google-cn.txt` 及 `curated-proxy.json` 各 flow 声明的域名，避免 Google Play / 海外服务误入 CN 直连）
+- `google_cn`
+  `https://raw.githubusercontent.com/Loyalsoldier/v2ray-rules-dat/release/google-cn.txt`（仅用于从 CN 规则中剔除）
 - `geoip_cn_dat`
   `https://github.com/v2fly/geoip/releases/latest/download/cn.dat`
 
