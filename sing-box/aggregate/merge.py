@@ -1,6 +1,7 @@
 import json
 import ipaddress
 import re
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -49,22 +50,25 @@ def validate_ip_cidrs(path: Path, field_name: str, values: list[str]) -> None:
             raise ValueError(f"Invalid CIDR '{item}' in {path} field '{field_name}'") from exc
 
 
-def fetch(url: str) -> list[str]:
-    print(f"Fetching {url}...")
-    try:
-        with urllib.request.urlopen(url, timeout=60) as response:
-            return response.read().decode("utf-8").splitlines()
-    except (urllib.error.URLError, UnicodeDecodeError, TimeoutError, OSError) as exc:
-        raise RuntimeError(f"Failed to fetch upstream URL: {url}") from exc
+def fetch_bytes(url: str, retries: int = 3) -> bytes:
+    last_exc: Exception | None = None
+    for attempt in range(1, retries + 1):
+        print(f"Fetching {url} (attempt {attempt}/{retries})...")
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response:
+                return response.read()
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_exc = exc
+            if attempt < retries:
+                time.sleep(2 ** (attempt - 1))
+    raise RuntimeError(f"Failed to fetch upstream URL after {retries} attempts: {url}") from last_exc
 
 
-def fetch_bytes(url: str) -> bytes:
-    print(f"Fetching {url}...")
+def fetch(url: str, retries: int = 3) -> list[str]:
     try:
-        with urllib.request.urlopen(url, timeout=60) as response:
-            return response.read()
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise RuntimeError(f"Failed to fetch upstream URL: {url}") from exc
+        return fetch_bytes(url, retries=retries).decode("utf-8").splitlines()
+    except UnicodeDecodeError as exc:
+        raise RuntimeError(f"Failed to decode upstream URL as UTF-8: {url}") from exc
 
 
 def parse_loyalsoldier(lines: list[str]) -> tuple[list[str], list[str], list[str]]:
@@ -573,6 +577,8 @@ def build_cn_exclusions(proxy_flows: dict[str, dict]) -> dict[str, list[str]]:
         for rule in rule_set.get("rules", []):
             exclusions["exclude_domain_suffix"].extend(rule.get("domain_suffix", []))
             exclusions["exclude_domain"].extend(rule.get("domain", []))
+            exclusions["exclude_domain_keyword"].extend(rule.get("domain_keyword", []))
+            exclusions["exclude_ip_cidr"].extend(rule.get("ip_cidr", []))
     return exclusions
 
 
@@ -595,7 +601,7 @@ def build_cn_automated_rule_set(cn_exclusions: dict[str, list[str]]) -> dict:
     return rule_set
 
 
-def build_flow_cn_rule_set(cn_automated_rule_set: dict) -> None:
+def build_flow_cn_rule_set(cn_automated_rule_set: dict, cn_exclusions: dict[str, list[str]] | None = None) -> None:
     curated_payload = load_json(CN_CURATED_FILE)
     allowed_top_level_fields = {"version", "rules", EXTRA_RULES_FIELD, *RULE_EXCLUSION_FIELDS}
     unexpected_top_level_fields = sorted(set(curated_payload) - allowed_top_level_fields)
@@ -627,6 +633,23 @@ def build_flow_cn_rule_set(cn_automated_rule_set: dict) -> None:
         cn_values["domain_keyword"],
         cn_values["ip_cidr"],
     )
+    if cn_exclusions or exclusion_fields:
+        filtered_curated_rules = []
+        for rule in curated_rule_set.get("rules", []):
+            curated_values = create_rule_values()
+            extend_rule_values(curated_values, rule)
+            if cn_exclusions:
+                apply_rule_value_exclusions(curated_values, cn_exclusions)
+            if exclusion_fields:
+                apply_rule_value_exclusions(curated_values, exclusion_fields)
+            filtered_set = build_source(
+                curated_values["domain_suffix"],
+                curated_values["domain"],
+                curated_values["domain_keyword"],
+                curated_values["ip_cidr"],
+            )
+            filtered_curated_rules.extend(filtered_set.get("rules", []))
+        curated_rule_set = {"version": RULE_SET_VERSION, "rules": filtered_curated_rules}
     curated_rule_set = subtract_rule_set(curated_rule_set, cn_with_geoip_rule_set)
     extra_rule_set = build_passthrough_rule_set(extra_rules)
     flow_cn_rule_set = merge_rule_sets(curated_rule_set, extra_rule_set, cn_with_geoip_rule_set)
@@ -708,7 +731,7 @@ def main() -> None:
     proxy_flow_names, merged_proxy_flows = build_proxy_rule_sets()
     cn_exclusions = build_cn_exclusions(merged_proxy_flows)
     cn_automated_rule_set = build_cn_automated_rule_set(cn_exclusions)
-    build_flow_cn_rule_set(cn_automated_rule_set)
+    build_flow_cn_rule_set(cn_automated_rule_set, cn_exclusions)
     build_flow_direct_rule_set()
     print("merge + dedup complete:", ", ".join(["cn", "direct", *proxy_flow_names]))
 

@@ -99,7 +99,18 @@
         "googleapis-cn.com",
         "gstatic-cn.com",
         "xn--ngstr-lra8j.com",
-        "pki.goog"
+        "pki.goog",
+        "google.cn",
+        "g.cn",
+        "googleapis.cn",
+        "gstatic.cn",
+        "ggpht.cn",
+        "android.com",
+        "googleplay.com",
+        "googlezip.net",
+        "gvt0.com",
+        "gvt3.com",
+        "gvt3-cn.com"
       ],
       "domain_keyword": [
         "google",

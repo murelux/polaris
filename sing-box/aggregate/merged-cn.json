@@ -3,17 +3,17 @@
   "rules": [
     {
       "domain_keyword": [
-        "zhihu",
         "baidu",
         "bytedance",
         "douyin",
-        "qq",
-        "tencent",
         "nuwa",
         "nvwa",
-        "weixin",
+        "qq",
+        "tencent",
         "wechat",
-        "wxwork"
+        "weixin",
+        "wxwork",
+        "zhihu"
       ],
       "ip_cidr": [
         "162.62.0.0/16",
